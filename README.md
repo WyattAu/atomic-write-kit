@@ -1,6 +1,8 @@
-# atomic-write
+# atomic-write-kit
 
 Crash-safe file persistence: write to a sibling temp file in the target's directory, fsync it, then atomically rename it over the target. The serial sweep Part 8 finding: the temp+rename pattern was missing exactly where it matters most — five plain `fs::write` sites across four repos, including two tamper-evidence chains (mcp-sentinel, dissect-evidence) where a crash mid-write truncates the chain file and verification fails forever, and hosting-api, which swallowed persist errors silently. This kit is the one implementation those sites adopt.
+
+Package name: `atomic-write-kit` (crates.io `atomic-write` is an abandoned 2018 squatter crate); the lib target stays `atomic_write`, so call sites read `atomic_write::write_atomic` as designed.
 
 ## Rigor contract
 

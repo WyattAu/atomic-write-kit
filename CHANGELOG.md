@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to atomic-write. Format: Keep a Changelog; versioning: semver.
+All notable changes to atomic-write-kit. Format: Keep a Changelog; versioning: semver.
 
 ## [0.1.0] - 2026-12-05
 

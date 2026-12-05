@@ -39,7 +39,7 @@
 //! ```
 //! use atomic_write::write_atomic;
 //!
-//! let dir = std::env::temp_dir().join("atomic-write-doctest");
+//! let dir = std::env::temp_dir().join("atomic-write-kit-doctest");
 //! std::fs::create_dir_all(&dir).unwrap();
 //! let path = dir.join("config.json");
 //! write_atomic(&path, b"{\"ok\":true}").unwrap();

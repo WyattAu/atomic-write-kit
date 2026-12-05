@@ -1,5 +1,9 @@
 [package]
-name = "atomic-write"
+name = "atomic-write-kit"
+# crates.io squatter note: `atomic-write` is an abandoned 2018 crate (0.2.0,
+# no repo, no contact) that cannot be taken over unilaterally, so the
+# published package name gains the estate -kit suffix. The lib target stays
+# `atomic_write` so consumer call sites read `atomic_write::write_atomic`.
 description = "Crash-safe file persistence: sibling temp file, fsync, atomic rename; io errors propagate as Error sources, never swallowed"
 version.workspace = true
 edition.workspace = true
@@ -9,6 +13,9 @@ authors.workspace = true
 repository.workspace = true
 keywords = ["atomic", "write", "fsync", "crash-safety", "filesystem"]
 categories = ["filesystem"]
+
+[lib]
+name = "atomic_write"
 
 [dependencies]
 # zero runtime deps: std::fs only
