@@ -1,0 +1,34 @@
+# Estate tier-A gate matrix: pedantic clippy, coverage, miri, machete.
+# No kani job: this crate's behavior is filesystem syscalls, outside
+# model-checking scope (the crash model is test-carried instead).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  schedule:
+    - cron: "0 6 1 * *" # monthly bitrot
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@2ec741bd77ac1fb669d12783bdcd5bdae45dee23
+    with:
+      tier: a
+      all-features: true
+      miri: true
+      # The lib unit tests create and rename real files; miri's default
+      # isolation blocks filesystem syscalls, so isolation must be
+      # disabled for the miri job to cover the core flow.
+      miri-flags: -Zmiri-disable-isolation
+      machete: true
+      coverage-test-threads: "4"

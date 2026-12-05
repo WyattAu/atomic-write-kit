@@ -1,0 +1,28 @@
+[package]
+name = "atomic-write"
+description = "Crash-safe file persistence: sibling temp file, fsync, atomic rename; io errors propagate as Error sources, never swallowed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+keywords = ["atomic", "write", "fsync", "crash-safety", "filesystem"]
+categories = ["filesystem"]
+
+[dependencies]
+# zero runtime deps: std::fs only
+
+[dev-dependencies]
+# none: test temp dirs are hand-rolled from std (pid + nanos + counter)
+
+[lints]
+workspace = true
+
+[package.metadata.layers]
+tier = "L0" # zero estate deps: leaf position, every repo can adopt
+
+[package.metadata.notes]
+hot-path = "no panics, no unsafe, std::fs only, zero runtime and zero dev deps"
+crash-model = "temp + fsync + rename: file-level durability guaranteed; directory-entry fsync NOT claimed (platform-dependent)"
+error-policy = "io::Error preserved as Error::source; persist/write failures are Err, never swallowed"
