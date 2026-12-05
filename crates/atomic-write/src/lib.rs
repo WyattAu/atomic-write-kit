@@ -399,7 +399,7 @@ mod tests {
         let a = unique_suffix();
         let b = unique_suffix();
         assert_ne!(a, b);
-        assert!(!a.is_empty());
+        assert_ne!(a, "");
     }
 
     #[test]

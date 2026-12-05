@@ -93,7 +93,7 @@ fn persist_without_write_is_no_write_error() {
         b"do-not-blank",
         "target must survive a persist-without-write"
     );
-    assert!(temp_litter(&dir).is_empty());
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new());
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -137,7 +137,7 @@ fn parent_dir_removed_mid_flow_returns_err_and_leaves_no_partial_target() {
     // No resurrection with partial content: the old target went away
     // with the directory and nothing recreated it.
     assert!(!target.exists());
-    assert!(temp_litter(&dir).is_empty());
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new());
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -170,7 +170,7 @@ fn drop_without_persist_removes_temp_and_keeps_target() {
         assert!(w.temp_path().exists());
     } // dropped unpersisted
     assert_eq!(fs::read(&target).unwrap(), b"keep");
-    assert!(temp_litter(&dir).is_empty(), "{:?}", temp_litter(&dir));
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new(), "leftover temps");
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -195,7 +195,7 @@ fn concurrent_writers_get_distinct_temps() {
     assert_ne!(a.temp_path(), b.temp_path());
     drop(a);
     drop(b);
-    assert!(temp_litter(&dir).is_empty());
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new());
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -220,7 +220,7 @@ fn rename_onto_existing_directory_is_rename_error() {
         }
         other => panic!("expected Rename error, got {other:?}"),
     }
-    assert!(temp_litter(&dir).is_empty());
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new());
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -239,7 +239,7 @@ fn loop_many_files_roundtrip() {
         let expected = format!("{{\"i\":{i},\"payload\":\"{}\"}}", "x".repeat(i % 97));
         assert_eq!(fs::read(&target).unwrap(), expected.as_bytes(), "file {i}");
     }
-    assert!(temp_litter(&dir).is_empty());
+    assert_eq!(temp_litter(&dir), Vec::<PathBuf>::new());
     fs::remove_dir_all(&dir).unwrap();
 }
 
