@@ -296,11 +296,9 @@ impl AtomicWrite {
     /// [`Error::Permissions`] when the temp file's permissions cannot
     /// be set.
     pub fn set_permissions(&mut self, permissions: std::fs::Permissions) -> Result<()> {
-        fs::set_permissions(&self.temp_path, permissions).map_err(|source| {
-            Error::Permissions {
-                path: self.temp_path.clone(),
-                source,
-            }
+        fs::set_permissions(&self.temp_path, permissions).map_err(|source| Error::Permissions {
+            path: self.temp_path.clone(),
+            source,
         })?;
         Ok(())
     }
@@ -545,11 +543,7 @@ mod tests {
         writer.write_all(b"new").unwrap();
         writer.persist().unwrap();
         assert_eq!(
-            fs::symlink_metadata(&target)
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777,
+            fs::symlink_metadata(&target).unwrap().permissions().mode() & 0o777,
             0o600
         );
         assert_eq!(fs::read(&target).unwrap(), b"new");
