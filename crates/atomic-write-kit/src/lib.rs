@@ -26,6 +26,15 @@
 //! directory themselves; that syscall is platform-dependent and is
 //! deliberately not exposed here.
 //!
+//! # Permission preservation
+//!
+//! By default the replacement carries the temp file's fresh creation
+//! permissions. Callers replacing an existing file that must keep its
+//! mode call [`AtomicWrite::set_permissions`] with the permissions
+//! captured from the old target before persisting (survey note
+//! 2026-12-06: fidan's package installer needs this to preserve
+//! consumer file modes across metadata updates).
+//!
 //! # Error policy
 //!
 //! Nothing is swallowed. Every failure — temp creation, write, fsync,
@@ -104,6 +113,14 @@ pub enum Error {
         /// Target path that would have been blanked.
         target: PathBuf,
     },
+    /// Setting permissions on the temp file failed
+    /// ([`AtomicWrite::set_permissions`]).
+    Permissions {
+        /// Temp path whose permissions could not be set.
+        path: PathBuf,
+        /// Underlying OS error.
+        source: std::io::Error,
+    },
 }
 
 impl fmt::Display for Error {
@@ -129,6 +146,11 @@ impl fmt::Display for Error {
                 "atomic write: persist without any write would blank {}",
                 target.display()
             ),
+            Self::Permissions { path, source } => write!(
+                f,
+                "atomic write: set permissions on temp {}: {source}",
+                path.display()
+            ),
         }
     }
 }
@@ -139,7 +161,8 @@ impl std::error::Error for Error {
             Self::CreateTemp { source, .. }
             | Self::Write { source, .. }
             | Self::Sync { source, .. }
-            | Self::Rename { source, .. } => Some(source),
+            | Self::Rename { source, .. }
+            | Self::Permissions { source, .. } => Some(source),
             Self::NoWrite { .. } => None,
         }
     }
@@ -256,6 +279,29 @@ impl AtomicWrite {
             source,
         })?;
         self.persisted = true;
+        Ok(())
+    }
+
+    /// Set the permissions the target will carry after a successful
+    /// [`AtomicWrite::persist`].
+    ///
+    /// Applied to the temp file before the rename, so on POSIX the
+    /// permission change is atomic with the content swap. Callers
+    /// preserving an existing target's mode should read
+    /// [`std::fs::symlink_metadata`] first and pass its permissions.
+    /// Windows has no chmod: this maps to attribute/ACL mechanics the
+    /// same way [`std::fs::set_permissions`] does.
+    ///
+    /// # Errors
+    /// [`Error::Permissions`] when the temp file's permissions cannot
+    /// be set.
+    pub fn set_permissions(&mut self, permissions: std::fs::Permissions) -> Result<()> {
+        fs::set_permissions(&self.temp_path, permissions).map_err(|source| {
+            Error::Permissions {
+                path: self.temp_path.clone(),
+                source,
+            }
+        })?;
         Ok(())
     }
 
@@ -446,6 +492,14 @@ mod tests {
                 "/e/f",
                 None,
             ),
+            (
+                Error::Permissions {
+                    path: PathBuf::from("/d/.f.tmp-5"),
+                    source: mk_err(),
+                },
+                "/d/.f.tmp-5",
+                Some(std::io::ErrorKind::PermissionDenied),
+            ),
         ];
         for (err, needle, kind) in cases {
             let text = err.to_string();
@@ -458,5 +512,46 @@ mod tests {
                 "source wiring for {text}"
             );
         }
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn set_permissions_land_on_the_target_after_persist() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_dir("perms");
+        let target = dir.join("script.sh");
+        let mut writer = AtomicWrite::new(&target).unwrap();
+        writer
+            .set_permissions(std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+        writer.write_all(b"#!/bin/sh\n").unwrap();
+        writer.persist().unwrap();
+        let mode = fs::metadata(&target).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o755);
+        assert_eq!(fs::read(&target).unwrap(), b"#!/bin/sh\n");
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn preserved_mode_survives_replacement() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_dir("mode-preserve");
+        let target = dir.join("conf.toml");
+        fs::write(&target, b"old").unwrap();
+        fs::set_permissions(&target, fs::Permissions::from_mode(0o600)).unwrap();
+        let existing = fs::symlink_metadata(&target).unwrap().permissions();
+        let mut writer = AtomicWrite::new(&target).unwrap();
+        writer.set_permissions(existing).unwrap();
+        writer.write_all(b"new").unwrap();
+        writer.persist().unwrap();
+        assert_eq!(
+            fs::symlink_metadata(&target)
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777,
+            0o600
+        );
+        assert_eq!(fs::read(&target).unwrap(), b"new");
     }
 }

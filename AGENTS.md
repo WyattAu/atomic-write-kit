@@ -5,6 +5,7 @@ Crash-safe file persistence: sibling temp file, fsync, atomic rename. Absorbs th
 ## The contract
 
 - One concern: make file replacement crash-safe. Do not grow the API (no directory-fsync helpers, no locking, no async) without a survey note; callers needing a directory-entry fsync do it themselves (platform-dependent by design).
+- Sanctioned growth (survey note 2026-12-06, CHANGELOG 0.1.1): `set_permissions` + `Error::Permissions` — replacement fidelity for the first external consumer (fidan's package installer), which preserves an existing target's mode across atomic replacement. Still one concern: permissions ship with the replacement, atomically.
 - The crash model in README.md is the spec: file-level fsync is guaranteed, directory-entry fsync is NOT claimed. Never strengthen the claims without platform evidence.
 - Errors never swallow: every failure returns `Error` with the `io::Error` as `source`. Consumer migrations must propagate persist errors to their callers — the hosting-api error-swallowing is the defect this crate exists to remove, not a pattern to keep.
 - `persist` without a successful `write_all` is `Error::NoWrite`: persisting an empty temp would silently blank the target.

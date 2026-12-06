@@ -2,6 +2,14 @@
 
 All notable changes to atomic-write-kit. Format: Keep a Changelog; versioning: semver.
 
+## [0.1.1] - 2026-12-06
+
+### Added
+
+- `AtomicWrite::set_permissions`: sets the permissions the target will carry after persist (applied to the temp file before the rename, so on POSIX the mode change is atomic with the content swap). New `Error::Permissions` variant, `#[non_exhaustive]` so downstream matchers are unaffected.
+- Survey note (2026-12-06): first external consumer (fidan's package installer, fidan-lang/fidan) needs permission preservation on atomic metadata replacement — their hand-rolled `write_atomic` captures the target's mode from `symlink_metadata` and refuses symlink/readonly targets. Default behavior is unchanged (fresh temp permissions); the mode-preserving path is opt-in per call.
+- Crash model unchanged: file-level fsync guaranteed, directory-entry fsync NOT claimed.
+
 ## [0.1.0] - 2026-12-05
 
 ### Added
