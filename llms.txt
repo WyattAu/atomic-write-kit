@@ -1,0 +1,14 @@
+# atomic-write-kit
+
+> Crash-safe file persistence: sibling temp file, fsync, atomic rename; io errors propagate as Error sources, never swallowed. Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+
+## Crates
+
+- [atomic-write-kit](https://docs.rs/atomic-write-kit): v0.1.1, Crash-safe file persistence: sibling temp file, fsync, atomic rename; io errors propagate as Error sources, never swallowed
+
+## Docs
+
+- [atomic-write-kit site](https://atomic-write-kit.wyattau.com/)
+- [Source](https://github.com/WyattAu/atomic-write-kit)
+- [Wyatt's Notes hub](https://wyattsnotes.wyattau.com/)
+- [Estate tools](https://tools.wyattau.com/)
